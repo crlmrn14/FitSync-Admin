@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0A0A0A">
+<title>Check in · Bright Fitness</title>
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body style="display:grid;place-items:center;min-height:100vh;padding:16px">
+<main class="card" style="width:min(420px,100%);text-align:center;padding:28px 24px">
+  <img src="assets/logo.png" alt="Bright Fitness" style="height:56px;margin:0 auto 6px;display:block">
+  <div class="lab">Bright Fitness</div>
+  <h1 style="margin:10px 0 4px" id="h">Show this at the <em>front desk</em></h1>
+  <p class="m" id="p">Walk-in passes are checked in by the staff at the front desk. Show them this screen or your pass code.</p>
+  <div class="cd" id="code" style="font-size:34px;margin-top:10px"></div>
+</main>
+<script>
+(function () {
+  // Customer page opened from a walk-in ticket QR. Walk-ins are now checked in by staff, so this only shows the pass code.
+  var c = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
+  if (/^FSW-[A-Z0-9]{8}$/.test(c)) { document.getElementById('code').textContent = c; }
+  else {
+    document.getElementById('h').innerHTML = 'QR not <em>recognised</em>';
+    document.getElementById('p').textContent = 'This code is not valid. Please ask the front desk for help.';
+  }
+})();
+</script>
+</body>
+</html>
