@@ -1,11 +1,16 @@
 // Payments (was payments.php)
 import { db } from '../fs.js';
-import { e, date, time, today, addDays, clean_text, peso, fmt_date } from '../util.js';
-import {
-  redirect, flash, is_admin, require_admin, pick, rates_all, members, member_doc, payments_all, valid_payment_id, payment_record,
-  payment_from_post, member_plan_set, notify_member, member_try_checkin, track, audit, walkin_void_passes, payment_receipt_html,
-  payment_fields_html, payment_fields_js, actor, sset,
-} from '../core.js';
+import { e, date, time, today, addDays, clean_text, peso, fmt_date, pick } from '../util.js';
+import { redirect } from '../app/page-response.js';
+import { flash, is_admin, require_admin, actor, sset } from '../app/session.js';
+import { rates_all } from '../features/billing/rates.js';
+import { members, member_doc, member_plan_set } from '../features/members.js';
+import { payments_all, valid_payment_id, payment_record, payment_from_post } from '../features/billing/payments.js';
+import { notify_member } from '../features/notices.js';
+import { member_try_checkin } from '../features/attendance/checkins.js';
+import { track, audit } from '../features/reports/audit.js';
+import { walkin_void_passes } from '../features/walkins/passes.js';
+import { payment_receipt_html, payment_fields_html, payment_fields_js } from '../features/billing/payment-ui.js';
 
 export async function handle(ctx) {
   if (ctx.method === 'POST') {

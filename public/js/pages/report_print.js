@@ -1,8 +1,11 @@
 // Printable A4 report (was report_print.php, admin only). Opens in its own tab.
 import { cfg } from '../config.js';
 import { e, date, int, ucfirst, TZ_NAME } from '../util.js';
-import { require_admin, reports_review_items, audit, me } from '../core.js';
-import { report_period, report_data, report_fingerprint, report_checks, backups_all, change_text } from '../reports.js';
+import { require_admin, me } from '../app/session.js';
+import { reports_review_items, audit } from '../features/reports/audit.js';
+import {
+  report_period, report_data, report_fingerprint, report_checks, backups_all, change_text,
+} from '../features/reports/reports.js';
 
 const CSS = `@page{size:A4;margin:14mm 14mm 16mm}*{box-sizing:border-box;margin:0}
 body{background:#e9ecea;color:#161a18;font:12pt/1.45 Barlow,system-ui,sans-serif}

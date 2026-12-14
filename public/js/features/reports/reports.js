@@ -3,12 +3,19 @@
 //   backups/{id}          at, kind (auto | manual | before-restore), by, note, file, size, sha, records, counts, parts
 //   backupParts/{id}_{n}  b (backup id), i (part number), data (a slice of the JSON)
 
-import { db, fetchPath } from './fs.js';
-import { cfg } from './config.js';
-import { time, date, strtotime, today, addDays, addMonths, valid_date, clean_text, peso, sha256hex, int, isObj, mb_substr } from './util.js';
+import { db, fetchPath } from '../../fs.js';
+import { cfg } from '../../config.js';
 import {
-  audit_between, members, payments_all, walkins_all, equipment_all, record_flat, track, audit, occupancy_sync, actor, sset, equipment_all as eqAll,
-} from './core.js';
+  time, date, strtotime, today, addDays, addMonths, valid_date, clean_text, peso, sha256hex, int, isObj,
+  mb_substr,
+} from '../../util.js';
+import { audit_between, record_flat, track, audit } from './audit.js';
+import { members } from '../members.js';
+import { payments_all } from '../billing/payments.js';
+import { walkins_all } from '../walkins/sessions.js';
+import { equipment_all } from '../equipment.js';
+import { occupancy_sync } from '../attendance/occupancy.js';
+import { actor, sset } from '../../app/session.js';
 
 export const BACKUP_COLLS = ['users', 'payments', 'checkins', 'rates', 'equipment', 'walkins', 'walkqr', 'notices', 'announcements', 'requests', 'settings'];
 export const BACKUP_LABELS = { users: 'Members', payments: 'Payments', checkins: 'Check-ins', rates: 'Rates', equipment: 'Equipment', walkins: 'Walk-ins',
@@ -292,7 +299,7 @@ export async function restore_version(hid) {
   const ref = db().getReference(coll + '/' + rid);
   const exists = isObj(await ref.getValue());
   await track(coll + '/' + rid, label, () => (exists ? ref.update(snap) : ref.set(snap)), 'Restored the version of ' + date('M j, g:i A', int(h.at)), 'restore');
-  if (coll === 'equipment') await eqAll(true);
+  if (coll === 'equipment') await equipment_all(true);
   if (coll === 'users') { try { await occupancy_sync(); } catch (er) { /* app number only */ } }
   await audit('record.restore', label, 'version of ' + date('M j, g:i A', int(h.at)));
   return label;

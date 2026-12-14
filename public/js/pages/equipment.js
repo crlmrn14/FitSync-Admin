@@ -1,10 +1,13 @@
 // Equipment status shown in the member app (was equipment.php)
 import { db, fetchPath } from '../fs.js';
-import { e, date, today, clean_text, valid_date, int, qs } from '../util.js';
+import { e, date, today, clean_text, valid_date, int, qs, randHex } from '../util.js';
+import { redirect } from '../app/page-response.js';
+import { flash, is_admin, require_admin, actor } from '../app/session.js';
 import {
-  redirect, flash, is_admin, require_admin, equipment_all, eq_normalize, valid_eq_id, EQ_CATS, EQ_STATUS, EQ_TONE, eq_back_text, eq_audience,
-  eq_notify, record_change, audit, randHex, actor,
-} from '../core.js';
+  equipment_all, eq_normalize, valid_eq_id, EQ_CATS, EQ_STATUS, EQ_TONE, eq_back_text, eq_audience,
+  eq_notify,
+} from '../features/equipment.js';
+import { record_change, audit } from '../features/reports/audit.js';
 
 const ICO = {
   available: '<path d="M20 6L9 17l-5-5"/>',

@@ -1,10 +1,13 @@
 // Face ID management (was faces.php, admin only)
 import { e, date, int, mb_substr } from '../util.js';
+import { require_admin } from '../app/session.js';
+import { members, full_name } from '../features/members.js';
 import {
-  require_admin, members, faces_all, face_need_consent, face_photo_from_user, face_photo_src, face_app_consent, face_has_consent, face_state,
-  face_photo_hash, face_photo_fields, full_name, fetchColl,
-} from '../core.js';
-import { loadScript } from '../layout.js';
+  faces_all, face_need_consent, face_photo_from_user, face_photo_src, face_app_consent, face_has_consent,
+  face_state, face_photo_hash, face_photo_fields,
+} from '../features/attendance/faces.js';
+import { fetchPath as fetchColl } from '../fs.js';
+import { loadScript } from '../app/script-loader.js';
 
 const PILL = { ok: '<span class="pill ok">Enrolled</span>', stale: '<span class="pill">Picture changed</span>', none: '<span class="pill gr">Not enrolled</span>' };
 const pill = (s) => PILL[s] || '<span class="pill bad">No profile picture</span>';
@@ -70,7 +73,7 @@ export async function handle() {
 
 export async function after() {
   await loadScript('assets/face-api.min.js');
-  await loadScript('assets/face.js');
+  await loadScript('js/features/attendance/face-models.js');
   const FitFace = window.FitFace;
   const state = document.getElementById('state'), prog = document.getElementById('prog');
   let busy = false;

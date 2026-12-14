@@ -1,11 +1,12 @@
 // Rates board (was rates.php)
 import { db } from '../fs.js';
 import { cfg } from '../config.js';
-import { e, clean_text, peso, num } from '../util.js';
-import {
-  redirect, json_out, flash, is_admin, require_admin, rates_all, gym_rates, members, rate_auto_name, rate_default_desc, rate_dur,
-  track, audit, record_change, pick,
-} from '../core.js';
+import { e, clean_text, peso, num, pick } from '../util.js';
+import { redirect, json_out } from '../app/page-response.js';
+import { flash, is_admin, require_admin } from '../app/session.js';
+import { rates_all, gym_rates, rate_auto_name, rate_default_desc, rate_dur } from '../features/billing/rates.js';
+import { members } from '../features/members.js';
+import { track, audit, record_change } from '../features/reports/audit.js';
 
 export async function handle(ctx) {
   if (ctx.method === 'POST') {

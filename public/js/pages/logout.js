@@ -1,5 +1,7 @@
 // Sign out (was logout.php)
-import { audit, me, redirect } from '../core.js';
+import { audit } from '../features/reports/audit.js';
+import { me } from '../app/session.js';
+import { redirect } from '../app/page-response.js';
 import { clearSession } from '../auth.js';
 
 export async function handle(ctx) {

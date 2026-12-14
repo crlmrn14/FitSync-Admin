@@ -1,10 +1,14 @@
 // Notices: one composer for every message to the members' app inbox (was notices.php)
 import { db, fetchPath } from '../fs.js';
-import { e, date, time, int, clean_text, days_left, valid_member_id } from '../util.js';
+import { e, date, time, int, clean_text, valid_member_id } from '../util.js';
+import { redirect } from '../app/page-response.js';
+import { flash, is_admin, require_admin, actor, sget, sset } from '../app/session.js';
+import { members } from '../features/members.js';
 import {
-  redirect, flash, is_admin, require_admin, members, NOTIF_ANNOUNCE_KINDS, NOTIF_ANNOUNCE_TARGET, NOTIF_ANNOUNCE_SOFT, notif_kind_of,
-  notify_member, notif_run_schedule, notif_publish_announcement, notif_audience, audit, actor, sget, sset, full_name,
-} from '../core.js';
+  NOTIF_ANNOUNCE_KINDS, NOTIF_ANNOUNCE_TARGET, NOTIF_ANNOUNCE_SOFT, notif_kind_of, notify_member,
+  notif_run_schedule, notif_publish_announcement, notif_audience,
+} from '../features/notices.js';
+import { audit } from '../features/reports/audit.js';
 
 const STAFF_CATS = ['reminder', 'general'];
 const DEFAULTS = { reminder: ['Membership reminder', 'Your membership is expiring soon. Please renew at the front desk.'], closure: ['', ''], schedule: ['', ''], general: ['', ''] };

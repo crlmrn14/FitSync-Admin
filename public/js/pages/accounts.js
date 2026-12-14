@@ -2,7 +2,8 @@
 // Login changes (email, password, disable, delete) need the Firebase server key, so they are done in the Firebase console now.
 import { fetchPath } from '../fs.js';
 import { e, date, int, mb_substr } from '../util.js';
-import { require_admin, role_for_email } from '../core.js';
+import { require_admin } from '../app/session.js';
+import { role_for_email } from '../auth.js';
 
 export async function handle(ctx) {
   require_admin();

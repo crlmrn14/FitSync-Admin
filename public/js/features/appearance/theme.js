@@ -3,8 +3,8 @@
 //   themeImages/{id} data: the uploaded background picture as a JPEG data URL (there is no file server any more)
 // A picture is still referenced as "u:<16 hex>.jpg"; a built-in picture as one of the GALLERY keys.
 
-import { db, fetchPath } from './fs.js';
-import { clean_text, date, sha256hex, isObj } from './util.js';
+import { db, fetchPath } from '../../fs.js';
+import { clean_text, date, sha256hex, isObj } from '../../util.js';
 
 export const THEME_BUILTIN_KEYS = ['fitsync', 'halloween', 'christmas', 'newyear'];
 /** Built-in background pictures (files in assets/bg/). */

@@ -1,9 +1,14 @@
 // App payments: confirm / reject membership payments made in the app (was apppayments.php)
 import { e, date, clean_text, peso } from '../util.js';
 import { fetchPath } from '../fs.js';
+import { redirect } from '../app/page-response.js';
+import { flash } from '../app/session.js';
+import { valid_pass_code } from '../features/attendance/pass-codes.js';
 import {
-  redirect, flash, pick, valid_pass_code, app_payment_confirm, app_payment_reject, gym_rates, members, app_request_parse, app_is_payment, app_pay_rate,
-} from '../core.js';
+  app_payment_confirm, app_payment_reject, app_request_parse, app_is_payment, app_pay_rate,
+} from '../features/billing/requests.js';
+import { gym_rates } from '../features/billing/rates.js';
+import { members } from '../features/members.js';
 
 const FILTERS = ['pending', 'paid', 'rejected', 'all'];
 const back = (f) => 'apppayments.html?f=' + encodeURIComponent(f);

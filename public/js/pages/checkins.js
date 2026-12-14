@@ -1,11 +1,15 @@
 // Check-ins: camera / typed scan of member QR, walk-in pass or app receipt (was checkins.php)
 import { db } from '../fs.js';
 import { e, date, int, mb_substr } from '../util.js';
-import {
-  redirect, flash, scan_extract, valid_pass_code, walkin_by_code, walkin_checkin, walkqr_is_active, process_scan, members, walkins_all,
-  full_name, face_enabled, actor,
-} from '../core.js';
-import { loadScript } from '../layout.js';
+import { redirect } from '../app/page-response.js';
+import { flash, actor } from '../app/session.js';
+import { scan_extract, valid_pass_code } from '../features/attendance/pass-codes.js';
+import { walkin_by_code, walkin_checkin } from '../features/walkins/passes.js';
+import { walkqr_is_active, walkins_all } from '../features/walkins/sessions.js';
+import { process_scan } from '../features/attendance/checkins.js';
+import { members, full_name } from '../features/members.js';
+import { face_enabled } from '../features/attendance/faces.js';
+import { loadScript } from '../app/script-loader.js';
 
 export async function handle(ctx) {
   if (ctx.method === 'POST') {

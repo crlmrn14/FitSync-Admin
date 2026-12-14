@@ -1,10 +1,14 @@
 // Face ID management answers (was face_enroll.php, admin only). Called by the Face ID page through fetch('face_enroll.php').
 import { db } from '../fs.js';
 import { time, valid_member_id } from '../util.js';
+import { json_out } from '../app/page-response.js';
+import { is_admin, actor } from '../app/session.js';
 import {
-  json_out, is_admin, face_enabled, members, face_app_consent, faces_cache_clear, audit, face_need_consent, face_has_consent,
-  face_vector_ok, face_photo_value, face_photo_hash, actor,
-} from '../core.js';
+  face_enabled, face_app_consent, faces_cache_clear, face_need_consent, face_has_consent, face_vector_ok,
+  face_photo_value, face_photo_hash,
+} from '../features/attendance/faces.js';
+import { members } from '../features/members.js';
+import { audit } from '../features/reports/audit.js';
 
 const out = (ok, msg, extra = {}, code = 200) => json_out(Object.assign({ ok, msg }, extra), code);
 

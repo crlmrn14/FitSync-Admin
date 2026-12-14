@@ -1,6 +1,7 @@
 // Members list (was members.php)
 import { e, days_left, mb_substr, fmt_date } from '../util.js';
-import { members, plan_names, full_name, member_status_pill } from '../core.js';
+import { members, full_name, member_status_pill } from '../features/members.js';
+import { plan_names } from '../features/billing/rates.js';
 
 export async function handle(ctx) {
   const q = String(ctx.GET.q || '').trim();

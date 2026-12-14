@@ -1,11 +1,17 @@
 // One member: add / edit / extend / deactivate / remove (was member.php)
 import { db } from '../fs.js';
-import { e, time, today, addDays, valid_date, clean_text, fmt_date, peso, valid_member_id, valid_email, date } from '../util.js';
 import {
-  redirect, flash, is_admin, require_admin, member_doc, members, plan_names, plan_days, plan_price, track, audit, occupancy_sync,
-  notify_member, new_member_id, member_status_pill, member_qr_required, actor, sget, sset,
-} from '../core.js';
-import { loadScript } from '../layout.js';
+  e, time, today, addDays, valid_date, clean_text, fmt_date, peso, valid_member_id, valid_email, date,
+} from '../util.js';
+import { redirect } from '../app/page-response.js';
+import { flash, is_admin, require_admin, actor, sget, sset } from '../app/session.js';
+import { member_doc, members, new_member_id, member_status_pill } from '../features/members.js';
+import { plan_names, plan_days, plan_price } from '../features/billing/rates.js';
+import { track, audit } from '../features/reports/audit.js';
+import { occupancy_sync } from '../features/attendance/occupancy.js';
+import { notify_member } from '../features/notices.js';
+import { member_qr_required } from '../features/attendance/member-qr.js';
+import { loadScript } from '../app/script-loader.js';
 
 export async function handle(ctx) {
   const id = String(ctx.GET.id || '').trim().toUpperCase();

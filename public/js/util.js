@@ -189,3 +189,11 @@ export function qs(o) {
 export const vals = (o) => Object.values(o || {});
 export const keys = (o) => Object.keys(o || {});
 export const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+export function pick(a, k, d) { return a && a[k] !== undefined && a[k] !== null ? a[k] : d; }
+
+export function fmt_cd(s) {
+  s = Math.max(0, Math.floor(s));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  return (h > 0 ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(sec).padStart(2, '0');
+}

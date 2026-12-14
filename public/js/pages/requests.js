@@ -1,10 +1,15 @@
 // App receipt (FSR-...) paid at the desk (was requests.php)
 import { db } from '../fs.js';
-import { e, time, today, addDays, peso, fmt_date } from '../util.js';
-import {
-  redirect, flash, pick, request_load, request_member, request_rate, payment_from_post, with_scan_lock, payment_record, member_plan_set,
-  notify_member, member_try_checkin, payment_fields_html, payment_fields_js,
-} from '../core.js';
+import { e, time, today, addDays, peso, fmt_date, pick } from '../util.js';
+import { redirect } from '../app/page-response.js';
+import { flash } from '../app/session.js';
+import { request_load, request_member, request_rate } from '../features/billing/requests.js';
+import { payment_from_post, payment_record } from '../features/billing/payments.js';
+import { with_scan_lock } from '../features/attendance/scan-lock.js';
+import { member_plan_set } from '../features/members.js';
+import { notify_member } from '../features/notices.js';
+import { member_try_checkin } from '../features/attendance/checkins.js';
+import { payment_fields_html, payment_fields_js } from '../features/billing/payment-ui.js';
 
 export async function handle(ctx) {
   const code = String(ctx.GET.code || ctx.POST.code || '').trim().toUpperCase();

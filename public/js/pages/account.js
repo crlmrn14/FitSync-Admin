@@ -1,7 +1,10 @@
 // One app account: edit the profile, disable / enable (was account.php)
 import { db } from '../fs.js';
 import { e, date, int, clean_text, fmt_date, isObj } from '../util.js';
-import { redirect, flash, require_admin, role_for_email, audit } from '../core.js';
+import { redirect } from '../app/page-response.js';
+import { flash, require_admin } from '../app/session.js';
+import { role_for_email } from '../auth.js';
+import { audit } from '../features/reports/audit.js';
 
 export async function handle(ctx) {
   require_admin();

@@ -1,6 +1,7 @@
 // Face check-in camera (was facecheckin.php)
-import { is_admin, face_enabled, face_auto, face_templates } from '../core.js';
-import { faceCam } from '../facecam.js';
+import { is_admin } from '../app/session.js';
+import { face_enabled, face_auto, face_templates } from '../features/attendance/faces.js';
+import { faceCam } from '../features/attendance/facecam.js';
 
 const ICO = {
   cam: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>',

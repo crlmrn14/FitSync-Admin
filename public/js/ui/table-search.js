@@ -1,6 +1,6 @@
 /* FitSync Admin - search box above every table (presentation only: rows are hidden or shown, never changed).
    Press "/" to jump to it, Esc to clear. Works with live tables and with the paged tables. */
-(function () {
+export function initTableSearch() {
   var cards = Array.prototype.filter.call(document.querySelectorAll('main .card.tw'), function (c) { return c.querySelector('table'); });
   if (!cards.length) return;
   var ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
@@ -54,4 +54,4 @@
     e.preventDefault(); first.focus(); first.select();
   });
   window.dispatchEvent(new Event('resize'));
-})();
+}

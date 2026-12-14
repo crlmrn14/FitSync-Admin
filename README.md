@@ -28,12 +28,25 @@ Site: https://fitsync-0067.web.app
     firestore.indexes.json  Firestore index definitions
     apps-script/            verification email script and setup instructions
     public/                 website files served by Firebase Hosting
-      *.html                one page per old .php page
-      js/config.js          project ID, Web API key, staff emails, gym name and plans
-      js/pages/*.js         each page (same logic as the old .php file)
-      js/core.js            members, payments, check-ins, walk-ins, notices, equipment, faces
-      js/reports.js         reports, backups and restore
-      assets/               the same CSS, images, face models and scripts as before
+      *.html                public URLs, with redirects from the old .php URLs
+      js/
+        main.js             entry point for signed-in pages
+        login.js            sign-in entry point
+        app/                page shell, routing, forms, session state and desk jobs
+        pages/              page rendering, form handlers and page-specific setup
+        features/           members, billing, attendance, walk-ins, equipment, notices,
+                            reports and backups, appearance, and sign-in components
+        ui/                 shared dialogs, toasts, menus, pagination and table search
+        config.js           project ID, Web API key, staff emails, gym name and plans
+        auth.js, fs.js       Firebase Authentication and Firestore clients
+        util.js             shared formatting, validation and other browser helpers
+      styles/               base and theme styles, layouts, components and page styles
+      assets/               logo, backgrounds, and the face recognition library and models
+
+To change an existing screen, start with its module in `public/js/pages/`. Put rules or data
+operations shared by multiple screens in the corresponding module under `public/js/features/`.
+For a new staff screen, add its HTML file and page module, register its key in
+`public/js/app/page-requests.js`, and add a menu entry in `public/js/app/shell.js` if needed.
 
 ## Staff emails
 

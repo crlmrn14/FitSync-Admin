@@ -4,14 +4,18 @@
 //      ("Trust this device" skips step 2 on this browser for 30 days)
 //   Forgot password: Firebase emails a reset link.
 
+import { initOtpDialog } from './features/auth/otp-dialog.js';
+import { initFeedback } from './ui/feedback.js';
 import { CONFIG, cfg } from './config.js';
 import {
-  role_for_email, signInWithPassword, sendSignInLink, signInWithEmailLink, sendPasswordReset, resetPassword, startSession, checkSession,
-  isTrustedDevice, trustThisDevice, pending, setPending, claims, clearSession, saveApproval, readApproval, deleteApproval, refreshTok,
+  role_for_email, signInWithPassword, signInWithEmailLink, sendPasswordReset, resetPassword, startSession,
+  checkSession, isTrustedDevice, trustThisDevice, pending, setPending, claims, saveApproval, refreshTok,
 } from './auth.js';
 import { e, valid_email, clean_text, randHex, sha256hex } from './util.js';
 import { passkeySupported, createPasskey, usePasskey } from './passkey.js';
-import { theme_css, theme_layers, theme_aside_class, theme_side_deco, theme_cached_with_image } from './theme.js';
+import {
+  theme_css, theme_layers, theme_aside_class, theme_side_deco, theme_cached_with_image,
+} from './features/appearance/theme.js';
 
 const GENERIC = 'Wrong email or password, or this account is not allowed. Check them and try again.';
 const SKEY = 'fs_login';
@@ -54,7 +58,7 @@ function errText(code) {
 }
 
 async function audit(action, target, detail = '') {
-  try { const { audit: a } = await import('./core.js'); await a(action, target, detail); } catch (er) { /* best effort */ }
+  try { const { audit: a } = await import('./features/reports/audit.js'); await a(action, target, detail); } catch (er) { /* best effort */ }
 }
 
 let wantPk = false;                                      // "Set up a passkey" was chosen: always show the offer after this sign-in
@@ -597,9 +601,9 @@ function watchApproval() {
   if (pkb) pkb.addEventListener('click', passkeySignIn);
   const tr = document.getElementById('trust');
   if (tr) tr.addEventListener('change', () => { const p = pending(); if (p) { p.trust = tr.checked; setPending(p); } });
-  for (const src of ['assets/app.js', 'assets/mfa.js']) {
-    await new Promise((ok) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ok; document.body.appendChild(s); });
-  }
+  initOtpDialog();
+  initFeedback();
+  await new Promise((ok) => { const s = document.createElement('script'); s.src = 'js/features/auth/mfa.js'; s.onload = ok; s.onerror = ok; document.body.appendChild(s); });
   // waiting for the link: the tab that opens it finishes the sign-in, this one follows
   if (pending()) {
     setInterval(() => { if (!offering && !checkSession(false)) location.replace(nextUrl()); }, 1500);

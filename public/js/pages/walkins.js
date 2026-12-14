@@ -1,13 +1,19 @@
 // Walk-ins (was walkins.php)
 import { db } from '../fs.js';
 import { cfg } from '../config.js';
-import { e, date, time, int, clean_text, peso } from '../util.js';
+import { e, date, time, int, clean_text, peso, pick, fmt_cd } from '../util.js';
+import { redirect, json_out } from '../app/page-response.js';
+import { flash, actor } from '../app/session.js';
+import { wrate, wdur } from '../features/billing/rates.js';
 import {
-  redirect, json_out, flash, pick, wrate, walkins_all, walkins_of, valid_walkin_id, valid_group_id, gym_is_open, walkin_session_seconds,
-  payment_from_post, walkin_issue, walkin_checkin, walkin_remaining, walkin_finish, walkin_pill, wdur, fmt_cd, occupancy_sync,
-  payment_fields_html, payment_fields_js, actor, pay_channels, walkin_needs_checkout,
-} from '../core.js';
-import { loadScript } from '../layout.js';
+  walkins_all, valid_walkin_id, walkin_session_seconds, walkin_remaining, walkin_finish,
+  walkin_needs_checkout,
+} from '../features/walkins/sessions.js';
+import { walkins_of, valid_group_id, walkin_issue, walkin_checkin } from '../features/walkins/passes.js';
+import { gym_is_open } from '../features/gym.js';
+import { payment_from_post, pay_channels } from '../features/billing/payments.js';
+import { occupancy_sync } from '../features/attendance/occupancy.js';
+import { loadScript } from '../app/script-loader.js';
 
 const ST_LABEL = { ready: 'Paid · not scanned', running: 'Checked in', paused: 'Paused', done: 'Finished', waiting: 'Not paid' };
 

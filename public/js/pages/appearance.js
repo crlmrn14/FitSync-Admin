@@ -1,11 +1,14 @@
 // Appearance: themes for the admin site and the member app (was appearance.php, admin only)
 import { db } from '../fs.js';
 import { e, date, isObj } from '../util.js';
-import { json_out, require_admin, audit, actor, sset } from '../core.js';
+import { json_out } from '../app/page-response.js';
+import { require_admin, actor, sset } from '../app/session.js';
+import { audit } from '../features/reports/audit.js';
 import {
-  theme_store, theme_sanitize, theme_persist_image, theme_app_publish, theme_cleanup_files, theme_forget, theme_image_data, THEME_BUILTIN_KEYS,
-} from '../theme.js';
-import { loadScript } from '../layout.js';
+  theme_store, theme_sanitize, theme_persist_image, theme_app_publish, theme_cleanup_files, theme_forget,
+  theme_image_data, THEME_BUILTIN_KEYS,
+} from '../features/appearance/theme.js';
+import { loadScript } from '../app/script-loader.js';
 
 async function imgsOf(list) {
   const out = {};
@@ -76,5 +79,5 @@ export async function handle(ctx) {
 
 export async function after() {
   sset('theme', null);
-  await loadScript('assets/appearance.js');
+  await loadScript('js/features/appearance/editor.js');
 }

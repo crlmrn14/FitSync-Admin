@@ -1,6 +1,6 @@
 /* FitSync Admin - fits lists and tables to the screen with Prev / Next inside the card (presentation only).
    Rows are only hidden or shown; nothing is removed, so forms, links and live countdowns keep working. */
-(function () {
+export function initTablePagination() {
   if (!document.querySelector('body.pg5 main')) return;
   var wide = window.matchMedia('(min-width:761px)'), pagers = [];
 
@@ -57,4 +57,4 @@
   all();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(all);
   window.addEventListener('load', all);
-})();
+}

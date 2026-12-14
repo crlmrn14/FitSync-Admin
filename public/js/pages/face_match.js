@@ -4,10 +4,14 @@
 //   act=confirm   id  check in a member the desk confirmed after "identify"
 import { fmt_date, valid_member_id } from '../util.js';
 import { db } from '../fs.js';
+import { json_out } from '../app/page-response.js';
+import { member_by_id } from '../features/members.js';
 import {
-  json_out, member_by_id, face_enabled, face_auto, face_enforce_consent, face_vector_ok, face_identify, process_scan, audit, face_photo_from_user,
-  face_photo_src, fetchColl,
-} from '../core.js';
+  face_enabled, face_auto, face_enforce_consent, face_vector_ok, face_identify, face_photo_from_user,
+  face_photo_src,
+} from '../features/attendance/faces.js';
+import { process_scan } from '../features/attendance/checkins.js';
+import { audit } from '../features/reports/audit.js';
 
 export async function handle(ctx) {
   if (!face_enabled()) json_out({ ok: false, match: false, msg: 'Face check-in is turned off.' }, 403);

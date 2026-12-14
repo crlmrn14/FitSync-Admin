@@ -1,3 +1,4 @@
-// Every staff page starts here: checks the sign-in, draws the frame and runs the page (see layout.js).
-import { startPage } from './layout.js';
+// Entry point for signed-in staff pages.
+import { startPage } from './app/router.js';
+
 startPage();

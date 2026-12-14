@@ -1,13 +1,16 @@
 // FitSync face check-in camera engine.
 // One camera for the whole visit: it keeps scanning while staff use other pages. Off the Face check-in page it shows
 // a small "camera on" panel (with Turn off) and pops a "Check-in status" card for every face it reads.
-import { db } from './fs.js';
+import { db } from '../../fs.js';
 import {
-  face_enabled, face_auto, face_templates, face_identify, face_enforce_consent, members, member_by_id, process_scan, audit,
-  face_photo_from_user, face_photo_src,
-} from './core.js';
-import { fmt_date } from './util.js';
-import { loadScript } from './layout.js';
+  face_enabled, face_auto, face_templates, face_identify, face_enforce_consent, face_photo_from_user,
+  face_photo_src,
+} from './faces.js';
+import { members, member_by_id } from '../members.js';
+import { process_scan } from './checkins.js';
+import { audit } from '../reports/audit.js';
+import { fmt_date } from '../../util.js';
+import { loadScript } from '../../app/script-loader.js';
 
 const CAM_KEY = 'fs_face_cam';
 const NEEDED = 2;                     // good frames averaged into one reading
@@ -283,7 +286,7 @@ class Engine {
 
   async loadModels() {
     await loadScript('assets/face-api.min.js');
-    await loadScript('assets/face.js');
+    await loadScript('js/features/attendance/face-models.js');
     await window.FitFace.load();
   }
   async start() {
