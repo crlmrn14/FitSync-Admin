@@ -28,7 +28,7 @@ service cloud.firestore {
     // Admin and front-desk staff
     function isStaff() {
       return deskEmail()
-          && request.auth.token.email in ['brightfitness69@gmail.com', 'montag302@gmail.com', 'brightfitness69+test@gmail.com'];
+          && request.auth.token.email in ['brightfitness69@gmail.com', 'montag302@gmail.com'];
     }
 
     // Admin only
@@ -482,7 +482,7 @@ service cloud.firestore {
     // Only the staff member who owns the link can write it, only once; the waiting computer reads and removes it.
     match /loginApprovals/{nonce} {
       allow create: if isVerified()
-          && request.auth.token.email in ['brightfitness69@gmail.com', 'montag302@gmail.com', 'brightfitness69+test@gmail.com']
+          && request.auth.token.email in ['brightfitness69@gmail.com', 'montag302@gmail.com']
           && nonce.matches('^[0-9a-f]{32}$')
           && request.resource.data.keys().hasOnly(['uid', 'email', 'at'])
           && request.resource.data.uid == request.auth.uid
