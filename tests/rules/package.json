@@ -1,0 +1,14 @@
+{
+  "name": "fitsync-rules-tests",
+  "private": true,
+  "type": "module",
+  "description": "Tests for firestore.rules. They run on the local Firestore emulator only, never on the live project.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "firebase emulators:exec --config ../../firebase.json --only firestore --project demo-fitsync \"node --test\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.0.0"
+  }
+}
