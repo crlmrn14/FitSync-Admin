@@ -18,7 +18,7 @@ Site: https://fitsync-0067.web.app
 ## Before the first deploy (Firebase console)
 
 1. Authentication → Sign-in method → turn on **Email/Password** and **Email link (passwordless sign-in)**.
-2. Authentication → Users → add `brightfitness69@gmail.com` (admin) and `montag302@gmail.com` (front desk).
+2. Authentication → Users → add `brightfitness69@gmail.com` (owner) and `montag302@gmail.com` (front desk).
 3. Authentication → Settings → Authorized domains: keep `localhost`, `fitsync-0067.web.app`, `fitsync-0067.firebaseapp.com`.
 4. Each staff email must be verified, which the rules require. Follow **Safe deploy order** below.
 
@@ -56,6 +56,7 @@ choose the earlier version in the history → Publish. Then start again from ste
     firestore.rules         member-app rules + admin-site rules (staff emails, verified, 8-hour sessions)
     firestore.indexes.json  Firestore index definitions
     apps-script/            verification email script and setup instructions
+    tests/rules/            tests for firestore.rules (local emulator only)
     public/                 website files served by Firebase Hosting
       *.html                public URLs, with redirects from the old .php URLs
       js/
@@ -76,6 +77,27 @@ To change an existing screen, start with its module in `public/js/pages/`. Put r
 operations shared by multiple screens in the corresponding module under `public/js/features/`.
 For a new staff screen, add its HTML file and page module, register its key in
 `public/js/app/page-requests.js`, and add a menu entry in `public/js/app/shell.js` if needed.
+
+## Roles
+
+The website shows two roles. In the code they are still `admin` and `staff`.
+
+- **Owner** (`admin`): everything, including reports, accounts and appearance.
+- **Front desk** (`staff`): adds and edits members, checks people in and out, sells walk-in passes, takes payments.
+  `firestore.rules` does not let the front desk void or delete payments, change an amount, open or close the gym or
+  change its capacity, delete check-ins or walk-ins, or change a member's `accountStatus`, `email`, `memberId` or `role`.
+
+The front desk can press **Ask the owner to void** on a payment and give a reason (`void_req_by`, `void_req_at`,
+`void_req_reason`). The owner sees these first on the Payments page and chooses **Void** or **Dismiss**.
+
+## Testing the rules
+
+Needs Node.js 22 or higher, Java JDK 25 or higher, and firebase-tools. The tests use the local Firestore emulator with a
+`demo-` project, so they never touch the live database. Run them after every change to `firestore.rules`, before deploying:
+
+    cd tests/rules
+    npm install
+    npm test
 
 ## Staff emails
 

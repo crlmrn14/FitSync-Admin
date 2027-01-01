@@ -15,7 +15,7 @@ export async function handle(ctx) {
     const rates = await rates_all(1);
     const inline = ['ud', 'up', 'ux'].includes(act);
     if (!is_admin()) {
-      if (inline) json_out({ ok: 0, msg: 'Only an administrator can change rates.' }, 403);
+      if (inline) json_out({ ok: 0, msg: 'Only the owner can change rates.' }, 403);
       require_admin();
     }
     const okId = /^[A-Za-z0-9_\-]{1,40}$/.test(id) && rates[id];
@@ -132,7 +132,7 @@ export async function handle(ctx) {
     return h + '</div></div>';
   };
 
-  let h = '<div class="top"><div><h1>Rates</h1><p class="sub">Same layout as your gym\'s rate board.' + (is_admin() ? ' Press Edit to change prices and durations.' : ' Only an administrator can change rates.') + '</p></div>';
+  let h = '<div class="top"><div><h1>Rates</h1><p class="sub">Same layout as your gym\'s rate board.' + (is_admin() ? ' Press Edit to change prices and durations.' : ' Only the owner can change rates.') + '</p></div>';
   if (is_admin()) h += edit ? '<a class="btn" href="rates.html">✓ Done editing</a>' : '<a class="btn gh" href="rates.html?edit=1">✎ Edit rates</a>';
   h += '</div><div class="board" id="board"><div class="bh"><h2>Greatness<br>Revolution<br>Rates</h2>'
     + '<div class="bl"><img class="lg" src="assets/logo.png" alt="" style="width:74px;height:74px"><b>' + e(String(cfg('gym_name')).toUpperCase()) + '</b></div></div>';

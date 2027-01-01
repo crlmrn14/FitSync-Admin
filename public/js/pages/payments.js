@@ -5,12 +5,26 @@ import { redirect } from '../app/page-response.js';
 import { flash, is_admin, require_admin, actor, sset } from '../app/session.js';
 import { rates_all } from '../features/billing/rates.js';
 import { members, member_doc, member_plan_set } from '../features/members.js';
-import { payments_all, valid_payment_id, payment_record, payment_from_post } from '../features/billing/payments.js';
+import { payments_all, valid_payment_id, payment_record, payment_from_post, void_requested } from '../features/billing/payments.js';
 import { notify_member } from '../features/notices.js';
 import { member_try_checkin } from '../features/attendance/checkins.js';
 import { track, audit } from '../features/reports/audit.js';
 import { walkin_void_passes } from '../features/walkins/passes.js';
 import { payment_receipt_html, payment_fields_html, payment_fields_js } from '../features/billing/payment-ui.js';
+
+/** What the front desk asked the owner to void, oldest first. Shown to the owner above everything else. */
+function void_requests_html(all, f) {
+  const list = Object.values(all).filter(void_requested).sort((a, b) => a.void_req_at - b.void_req_at);
+  if (!list.length) return '';
+  let h = '<section class="card c3 warnb vreq" aria-label="Void requests"><h2 class="h2">Void requests · ' + list.length + '</h2><div class="vreq-l">';
+  list.forEach((p) => {
+    h += '<div class="rp-rv-item"><div class="hd"><b>' + e(p.no) + ' · ' + peso(p.amount) + ' · ' + e(p.payer) + '</b><span>' + e(date('M j, g:i A', p.void_req_at)) + '</span></div>'
+      + '<div>“' + e(String(p.void_req_reason || '')) + '”</div><div class="m">' + e(p.cat) + ' · ' + e(p.item) + ' · asked by ' + e(String(p.void_req_by || '')) + '</div>'
+      + '<div class="hacts"><a class="btn red sm" href="payments.html?v=' + encodeURIComponent(p.id) + '&f=' + e(f) + '">Void</a>'
+      + '<form method="post" class="inline" data-ask="Dismiss this request? ' + e(p.no) + ' stays paid." data-yes="Yes, dismiss"><input type="hidden" name="action" value="dismiss_void"><input type="hidden" name="id" value="' + e(p.id) + '"><button class="btn gh sm">Dismiss</button></form></div></div>';
+  });
+  return h + '</div></section>';
+}
 
 export async function handle(ctx) {
   if (ctx.method === 'POST') {
@@ -101,6 +115,32 @@ export async function handle(ctx) {
       redirect('payments.html?f=all');
     }
 
+    if (act === 'ask_void') {
+      const all = await payments_all();
+      const reason = clean_text(P.reason || '', 120);
+      if (!valid_payment_id(pid) || !all[pid] || all[pid].status !== 'paid') { flash('That payment cannot be voided.', 'err'); redirect('payments.html?f=all'); }
+      if (void_requested(all[pid])) { flash('The owner was already asked to void ' + all[pid].no + '.', 'err'); redirect('payments.html?f=all'); }
+      if (reason === '') { flash('Give a reason for voiding.', 'err'); redirect('payments.html?q=' + encodeURIComponent(pid) + '&f=all'); }
+      await track('payments/' + pid, 'Payment ' + all[pid].no, () => db().getReference('payments/' + pid).update({
+        void_req_by: actor(), void_req_at: time(), void_req_reason: reason,
+      }), reason);
+      await audit('payment.void_request', all[pid].no, reason);
+      flash('The owner was asked to void ' + all[pid].no + '. It counts as paid until the owner voids it.');
+      redirect('payments.html?f=all');
+    }
+
+    if (act === 'dismiss_void') {
+      require_admin();
+      const all = await payments_all();
+      if (!valid_payment_id(pid) || !all[pid] || !void_requested(all[pid])) { flash('That request was already answered.', 'err'); redirect('payments.html'); }
+      await track('payments/' + pid, 'Payment ' + all[pid].no, () => db().getReference('payments/' + pid).update({
+        void_req_by: '', void_req_at: 0, void_req_reason: '',
+      }), 'Void request dismissed');
+      await audit('payment.void_dismiss', all[pid].no, String(all[pid].void_req_reason || ''));
+      flash('Request dismissed. ' + all[pid].no + ' stays paid.');
+      redirect('payments.html');
+    }
+
     if (act === 'delete') {
       require_admin();
       const all = await payments_all();
@@ -128,15 +168,15 @@ export async function handle(ctx) {
     if (f === 'all' || (f === 'today' && day === todayStr) || (f === 'month' && day.slice(0, 7) === monthStr) || (f === 'void' && p.status === 'void')) list.push(p);
   });
   const pickId = (key) => { const v = String(ctx.GET[key] || '').trim(); return valid_payment_id(v) && all[v] ? v : ''; };
-  const rc = pickId('rc'), ed = pickId('e'), vd = pickId('v');
-  const showNew = String(ctx.GET.new || '') === '1' && rc === '' && ed === '' && vd === '';
+  const rc = pickId('rc'), ed = pickId('e'), vd = pickId('v'), aq = pickId('q');
+  const showNew = String(ctx.GET.new || '') === '1' && rc === '' && ed === '' && vd === '' && aq === '';
   const rates = await rates_all();
   const mem = await members();
   const preRate = String(ctx.GET.rate || ''), preMid = String(ctx.GET.mid || '').trim().toUpperCase();
   const chip = (key, label) => '<a class="' + (f === key ? 'chip on' : 'chip') + '" href="payments.html?f=' + key + '">' + label + '</a>';
 
   let h = '<div class="top"><div><h1>Pay<em>ments</em></h1><p class="sub">Cash and online payments received at the front desk. Amounts come from the Rates page.</p></div>'
-    + '<a class="btn" href="payments.html?new=1">+ New payment</a></div>'
+    + '<a class="btn" href="payments.html?new=1">+ New payment</a></div>' + (is_admin() ? void_requests_html(all, f) : '')
     + '<div class="g g4"><div class="card stat hot"><div class="lab">Collected today</div><div class="big">' + peso(sumToday) + '</div></div>'
     + '<div class="card stat"><div class="lab">Payments today</div><div class="big">' + cntToday + '</div></div>'
     + '<div class="card stat"><div class="lab">Collected this month</div><div class="big">' + peso(sumMonth) + '</div></div>'
@@ -149,11 +189,12 @@ export async function handle(ctx) {
       + '<td><b>' + e(p.payer) + '</b><div class="m mono">' + e(p.mid !== '' ? p.mid : p.wid) + '</div></td>'
       + '<td>' + e(p.cat) + ' · ' + e(p.item) + '</td>'
       + '<td><b>' + peso(p.amount) + '</b><div class="m">' + (p.method === 'Online' ? 'Online' + (p.channel !== '' ? ' · ' + e(p.channel) : '') : 'Cash') + (p.mock === 1 ? ' <span class="pill gr">TEST</span>' : '') + '</div></td>'
-      + '<td>' + (p.status === 'void' ? '<span class="pill gr">Void</span>' : '<span class="pill ok">Paid</span>') + '</td>'
+      + '<td>' + (p.status === 'void' ? '<span class="pill gr">Void</span>' : '<span class="pill ok">Paid</span>') + (void_requested(p) ? ' <span class="pill" title="' + e(String(p.void_req_reason || '')) + '">Void requested</span>' : '') + '</td>'
       + '<td style="text-align:right;white-space:nowrap">'
       + '<a class="btn gh sm" href="payments.html?rc=' + encodeURIComponent(p.id) + '&f=' + e(f) + '">Receipt</a> '
       + '<a class="btn gh sm" href="payments.html?e=' + encodeURIComponent(p.id) + '&f=' + e(f) + '">Edit</a>'
       + (is_admin() && p.status === 'paid' ? ' <a class="btn gh sm" href="payments.html?v=' + encodeURIComponent(p.id) + '&f=' + e(f) + '">Void</a>' : '')
+      + (!is_admin() && p.status === 'paid' && !void_requested(p) ? ' <a class="btn gh sm" href="payments.html?q=' + encodeURIComponent(p.id) + '&f=' + e(f) + '">Ask the owner to void</a>' : '')
       + (is_admin() && p.status === 'void' ? ' <form method="post" class="inline" data-ask="Delete ' + e(p.no) + ' for good?"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="' + e(p.id) + '"><button class="btn gh sm">Delete</button></form>' : '')
       + '</td></tr>';
   });
@@ -184,7 +225,7 @@ export async function handle(ctx) {
   if (ed !== '') {
     const p = all[ed];
     h += '<div class="dim" id="dim"><div class="modal v4" style="text-align:left"><div class="lab">' + e(p.no) + '</div><div class="t" style="font-size:26px">Edit payment</div>'
-      + '<p class="m">' + e(p.cat) + ' · ' + e(p.item) + ' · ' + peso(p.amount) + ' (the amount cannot be changed — void it and record a new one)</p>'
+      + '<p class="m">' + e(p.cat) + ' · ' + e(p.item) + ' · ' + peso(p.amount) + ' (the amount cannot be changed — ' + (is_admin() ? 'void it' : 'ask the owner to void it') + ' and record a new one)</p>'
       + '<form method="post"><input type="hidden" name="action" value="edit"><input type="hidden" name="id" value="' + e(p.id) + '">'
       + '<label for="e_payer">Name on receipt</label><input id="e_payer" name="payer" maxlength="60" value="' + e(p.payer) + '">'
       + '<label for="e_note">Note</label><input id="e_note" name="note" maxlength="120" value="' + e(p.note) + '">'
@@ -195,8 +236,16 @@ export async function handle(ctx) {
     h += '<div class="dim" id="dim"><div class="modal v4" style="text-align:left"><div class="lab">' + e(p.no) + '</div><div class="t" style="font-size:26px">Void payment</div>'
       + '<p class="m">' + e(p.payer) + ' · ' + e(p.cat) + ' · ' + e(p.item) + ' · ' + peso(p.amount) + '. The record stays, but it no longer counts in the totals. A renewed membership goes back to its old date if nothing else changed it.</p>'
       + '<form method="post"><input type="hidden" name="action" value="void"><input type="hidden" name="id" value="' + e(p.id) + '">'
-      + '<label for="v_reason">Reason</label><input id="v_reason" name="reason" maxlength="120" required autofocus>'
+      + '<label for="v_reason">Reason</label><input id="v_reason" name="reason" maxlength="120" required autofocus value="' + e(void_requested(p) ? String(p.void_req_reason || '') : '') + '">'
       + '<div class="two" style="margin-top:14px"><a class="btn gh" href="payments.html?f=' + e(f) + '">Cancel</a><button class="btn red" style="margin:0">Void it</button></div></form></div></div>';
+  }
+  if (aq !== '' && !is_admin() && all[aq].status === 'paid' && !void_requested(all[aq])) {
+    const p = all[aq];
+    h += '<div class="dim" id="dim"><div class="modal v4" style="text-align:left"><div class="lab">' + e(p.no) + '</div><div class="t" style="font-size:26px">Ask the owner to void</div>'
+      + '<p class="m">' + e(p.payer) + ' · ' + e(p.cat) + ' · ' + e(p.item) + ' · ' + peso(p.amount) + '. The payment stays paid until the owner voids it.</p>'
+      + '<form method="post"><input type="hidden" name="action" value="ask_void"><input type="hidden" name="id" value="' + e(p.id) + '">'
+      + '<label for="q_reason">Reason</label><input id="q_reason" name="reason" maxlength="120" required autofocus>'
+      + '<div class="two" style="margin-top:14px"><a class="btn gh" href="payments.html?f=' + e(f) + '">Cancel</a><button class="btn" style="margin:0">Send to the owner</button></div></form></div></div>';
   }
   return { title: 'Payments', active: 'payments', html: h };
 }

@@ -4,6 +4,8 @@ import { session } from '../auth.js';
 export function me() { return session() || {}; }
 export function actor() { return me().email || 'guest'; }
 export function is_admin() { return me().role === 'admin'; }
+/** The name people see for a role. The saved values stay 'admin' and 'staff'. */
+export function role_label(role = me().role) { return role === 'admin' ? 'Owner' : role === 'staff' ? 'Front desk' : String(role || ''); }
 
 function ss() { try { return window.sessionStorage; } catch (er) { return null; } }
 export function flash(msg = null, type = 'ok') {
@@ -17,5 +19,5 @@ export function sget(k) { try { return JSON.parse(ss().getItem('fs_c_' + k) || '
 export function sset(k, v) { try { if (v === null) ss().removeItem('fs_c_' + k); else ss().setItem('fs_c_' + k, JSON.stringify(v)); } catch (er) { /* ignore */ } }
 
 export function require_admin() {
-  if (!is_admin()) { flash('Only an administrator can do that.', 'err'); redirect('index.html'); }
+  if (!is_admin()) { flash('Only the owner can do that.', 'err'); redirect('index.html'); }
 }

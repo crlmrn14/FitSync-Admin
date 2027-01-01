@@ -40,7 +40,7 @@ export async function handle(ctx) {
     h += '<tr tabindex="0" data-href="account.html?uid=' + encodeURIComponent(r.uid) + '"><td><div class="row nb"><div class="av">' + e(ini(r.full !== '' ? r.full : r.email)) + '</div>'
       + '<div><b>' + e(r.full !== '' ? r.full : '(no name)') + '</b><div class="m">' + e(r.email !== '' ? r.email : '—') + '</div></div></div></td>'
       + '<td>' + e(when(r.created)) + '</td><td>' + e(when(r.last)) + '</td><td>'
-      + (r.disabled ? '<span class="pill bad">Disabled</span>' : '<span class="pill ok">Active</span>') + (r.staff ? ' <span class="pill gr">Staff login</span>' : '') + '</td></tr>';
+      + (r.disabled ? '<span class="pill bad">Disabled</span>' : '<span class="pill ok">Active</span>') + (r.staff ? ' <span class="pill gr">Gym login</span>' : '') + '</td></tr>';
   });
   h += '</tbody></table></div>';
   return { title: 'Accounts', active: 'accounts', html: h };

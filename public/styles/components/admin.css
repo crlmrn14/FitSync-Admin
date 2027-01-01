@@ -291,3 +291,21 @@ nav .bd.amb{background:var(--amb);color:#2a1a05}
  .rp-per{padding:16px}
  .card.c3{padding:18px}
 }
+
+/* ---------- Reports charts + void requests ---------- */
+.rp-ch{margin-top:12px;min-width:0}.split>.rp-ch{margin-top:0}
+.rp-plot{position:relative;min-height:220px;margin-top:16px}
+.rp-plot svg{display:block;touch-action:pan-y}
+.rp-plot text{fill:var(--mut);font:12px Barlow,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.rp-plot .gr{stroke:var(--line);stroke-width:1}
+.rp-plot .hv{fill:var(--txt);opacity:.08}
+.rp-tip{position:absolute;top:0;pointer-events:none;padding:8px 12px;border-radius:10px;background:var(--ink);border:1px solid var(--line);font-size:13px;white-space:nowrap;z-index:2}
+.rp-tip small{display:block;color:var(--mut);margin-bottom:2px}
+.rp-tip div{display:flex;align-items:center;gap:8px}.rp-tip i{width:12px;height:3px;border-radius:2px}.rp-tip span{color:var(--mut)}
+.rp-leg{display:flex;gap:16px;font-size:13px}.rp-leg span{display:flex;align-items:center;gap:6px}.rp-leg i{width:10px;height:10px;border-radius:3px}
+.rp-data{margin-top:12px;font-size:13px}.rp-data summary{cursor:pointer;color:var(--mut)}
+.rp-data>div{max-height:240px;overflow:auto;margin-top:8px}
+.rp-data table{width:100%;border-collapse:collapse}.rp-data th,.rp-data td{padding:6px 8px;text-align:right;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.rp-data th:first-child{text-align:left;font-weight:400}
+.card.vreq{padding:16px 20px}
+.vreq-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:12px;max-height:300px;overflow:auto}

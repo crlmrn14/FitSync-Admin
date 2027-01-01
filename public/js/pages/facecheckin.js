@@ -30,7 +30,7 @@ export async function handle() {
     + '<button class="btn xl" type="button" id="cam">' + ICO.cam + 'Start camera</button><small>It keeps scanning while you use other pages. Turn it off here or from the small camera panel.</small></div></div>'
     + '<div class="fx-frames" id="frames" hidden aria-hidden="true"><i></i><i></i><i></i></div><div class="hint" id="hint" role="status" aria-live="polite"></div></div>'
     + '<div class="fx-strip"><span class="cs" id="cs"><i></i><span id="cstx">Camera off</span></span>'
-    + '<span><b>' + enrolled + '</b> face' + (enrolled === 1 ? '' : 's') + ' enrolled' + (enrolled === 0 ? ' · ' + (is_admin() ? '<a href="faces.html" style="color:var(--yel)">enrol members</a>' : 'ask an admin to enrol members') : '') + '</span>'
+    + '<span><b>' + enrolled + '</b> face' + (enrolled === 1 ? '' : 's') + ' enrolled' + (enrolled === 0 ? ' · ' + (is_admin() ? '<a href="faces.html" style="color:var(--yel)">enrol members</a>' : 'ask the owner to enrol members') : '') + '</span>'
     + '<span>Checks people <b>in</b> only · check out with QR</span><button class="btn gh sm end" type="button" id="stop" hidden>Stop camera</button></div>'
     + '<p class="m" id="st" role="alert" style="padding:0 8px"></p></section>'
     + '<div class="side fx-side"><section class="card c3 fx-res" aria-label="Last result" aria-live="polite"><div class="ch"><span class="eb">Last result</span><span id="rpill"></span></div>'

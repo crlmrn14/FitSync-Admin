@@ -13,7 +13,7 @@ import { audit } from '../features/reports/audit.js';
 const out = (ok, msg, extra = {}, code = 200) => json_out(Object.assign({ ok, msg }, extra), code);
 
 export async function handle(ctx) {
-  if (!is_admin()) out(false, 'Only an administrator can manage Face ID.', {}, 403);
+  if (!is_admin()) out(false, 'Only the owner can manage Face ID.', {}, 403);
   if (!face_enabled()) out(false, 'Face check-in is turned off.', {}, 403);
   if (ctx.method !== 'POST') out(false, 'Use POST.', {}, 405);
   const P = ctx.POST;

@@ -20,7 +20,7 @@ export async function handle(ctx) {
     const act = String(ctx.POST.action || 'save');
     try {
       if (act === 'toggle') {
-        if (isStaff) { flash('Staff/admin logins cannot be disabled here.', 'err'); redirect(here); }
+        if (isStaff) { flash('Owner and front desk logins cannot be disabled here.', 'err'); redirect(here); }
         const disable = String(p.accountStatus || 'active') === 'active';
         await db().getReference('users/' + uid).update({ accountStatus: disable ? 'inactive' : 'active' });
         await audit(disable ? 'member.deactivate' : 'member.activate', String(p.memberId || uid));
@@ -48,7 +48,7 @@ export async function handle(ctx) {
 
   let h = '<a class="back" href="accounts.html">← Back to accounts</a><div class="top"><div><h1>' + e(full !== '' ? full : (email !== '' ? email : 'Account')) + '</h1>'
     + '<p class="sub">' + e(email) + '</p></div><div>' + (disabled ? '<span class="pill bad">Disabled</span>' : '<span class="pill ok">Active</span>')
-    + (isStaff ? ' <span class="pill gr">Staff login</span>' : '') + '</div></div>'
+    + (isStaff ? ' <span class="pill gr">Gym login</span>' : '') + '</div></div>'
     + '<div class="g g2"><form class="card" method="post" autocomplete="off"><input type="hidden" name="action" value="save"><div class="t">Edit account</div><div class="fg">'
     + '<div><label for="f_fn">First name</label><input id="f_fn" name="fn" maxlength="60" value="' + e(fnVal) + '"></div>'
     + '<div><label for="f_ln">Last name</label><input id="f_ln" name="ln" maxlength="60" value="' + e(lnVal) + '"></div>'
@@ -64,7 +64,7 @@ export async function handle(ctx) {
     + '<div class="acts" style="justify-content:flex-start">'
     + (mid !== '' ? '<a class="btn gh sm" href="member.html?id=' + encodeURIComponent(mid) + '">Open member page</a>' : '')
     + (!isStaff ? '<form method="post" class="inline" data-confirm="' + (disabled ? 'Enable' : 'Disable') + ' this account?"><input type="hidden" name="action" value="toggle"><button class="btn gh sm">' + (disabled ? 'Enable account' : 'Disable account') + '</button></form>'
-      : '<span class="m">Staff/admin logins can’t be disabled here.</span>')
+      : '<span class="m">Owner and front desk logins can’t be disabled here.</span>')
     + '</div></div></div>';
   return { title: 'Account', active: 'accounts', html: h };
 }

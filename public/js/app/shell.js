@@ -2,7 +2,7 @@ import { cfg } from '../config.js';
 import { session } from '../auth.js';
 import { db } from '../fs.js';
 import { e, date, time, days_left, today, int, fmt_cd, pick } from '../util.js';
-import { is_admin, sget, sset } from './session.js';
+import { is_admin, role_label, sget, sset } from './session.js';
 import { theme_layers, theme_aside_class, theme_side_deco } from '../features/appearance/theme.js';
 import { members } from '../features/members.js';
 import { walkins_all, walkin_remaining, walkin_needs_checkout } from '../features/walkins/sessions.js';
@@ -128,12 +128,12 @@ export async function page_start(title, active, theme) {
       + (k === 'walkins' && running + ups.length > 0 ? '<span class="bd">' + (running + ups.length) + '</span>' : '')
       + (k === 'equipment' && eqDown > 0 ? '<span class="bd amb" title="Out of action">' + eqDown + '</span>' : '') + '</a>';
   });
-  if (adminNav.length) h += '<div class="sec" style="margin-top:14px">Admin</div>';
+  if (adminNav.length) h += '<div class="sec" style="margin-top:14px">Owner</div>';
   adminNav.forEach(([k, label, href]) => {
     h += '<a href="' + href + '"' + (k === active ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[k] + '</svg>' + label
       + (k === 'reports' && rv > 0 ? '<span class="bd amb" title="Needs review">' + rv + '</span>' : '') + '</a>';
   });
-  h += '</nav><div class="rd-dfoot"><i>' + e(init) + '</i><div><span>' + e(who) + '</span><small>' + (is_admin() ? 'Admin' : 'Staff') + '</small></div>'
+  h += '</nav><div class="rd-dfoot"><i>' + e(init) + '</i><div><span>' + e(who) + '</span><small>' + role_label() + '</small></div>'
     + '<form method="post" action="logout.html" class="rd-inl"><button class="rd-b">Sign out</button></form></div></aside><div class="rd-scrim" id="rd-scrim"></div>';
   const q = new URLSearchParams(location.search).get('q') || '';
   const total = attn.length + wal.length;
@@ -145,7 +145,7 @@ export async function page_start(title, active, theme) {
     + '<div class="sp"></div>'
     + '<button class="ib" type="button" id="bell" aria-label="Notifications' + (total ? ', ' + total + ' need attention' : '') + '" aria-expanded="false" aria-controls="np"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg>'
     + (total > 0 ? '<i>' + total + '</i>' : '') + '</button>'
-    + '<div class="me"><span>' + e(who) + '<small>' + (is_admin() ? 'Admin' : 'Staff') + '</small></span><i>' + e(init) + '</i></div>'
+    + '<div class="me"><span>' + e(who) + '<small>' + role_label() + '</small></span><i>' + e(init) + '</i></div>'
     + '<form method="post" action="logout.html" class="inline"><button class="btn gh sm">Sign out</button></form>'
     + bell_html(wal, attn, now, back, X) + '</div>'
     + '<div class="logo m-logo"><img class="lg" src="assets/logo.png" alt=""><div><b>' + gym + '</b></div></div>'

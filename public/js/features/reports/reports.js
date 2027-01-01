@@ -11,7 +11,8 @@ import {
 } from '../../util.js';
 import { audit_between, record_flat, track, audit } from './audit.js';
 import { members } from '../members.js';
-import { payments_all } from '../billing/payments.js';
+import { payments_all, is_test_payment } from '../billing/payments.js';
+import { chart_data } from './charts.js';
 import { walkins_all } from '../walkins/sessions.js';
 import { equipment_all } from '../equipment.js';
 import { occupancy_sync } from '../attendance/occupancy.js';
@@ -74,7 +75,7 @@ export async function report_data(per) {
   let newM = 0;
   mem.forEach((m) => { const c = m.created !== '' ? strtotime(m.created) : 0; if (c >= from && c <= to) newM++; });
   const pays = Object.values(await payments_all()).filter((p) => p.at >= from && p.at <= to);
-  const paid = pays.filter((p) => p.status === 'paid' && !p.mock);
+  const paid = pays.filter((p) => p.status === 'paid' && !is_test_payment(p));
   const checkins = Object.values(await rows_between('checkins', 'in', from, to));
   const walk = Object.values(await walkins_all()).filter((w) => int(w.created) >= from && int(w.created) <= to);
   const notices = Object.values(await rows_between('notices', 'at', from, to));
@@ -92,10 +93,10 @@ export async function report_data(per) {
     walkins: ['Walk-ins', String(walk.length), 'sessions · ' + count(['walkin.timeup']) + ' time-up', 'walkins.html'],
     equipment: ['Equipment', String(count(['equipment.status'])), 'status changes · ' + eqDown + ' out of action now', 'equipment.html'],
     notices: ['Notices', String(notices.length + ann.length), 'sent · ' + inbox + ' inbox', 'notices.html'],
-    staff: ['Staff sign-ins', String(count(['login'])), count(['login.failed', 'login.2fa_failed']) + ' failed · ' + count(['login.locked']) + ' locked', 'reports.html?tab=log&f=sign'],
+    staff: ['Owner and front desk sign-ins', String(count(['login'])), count(['login.failed', 'login.2fa_failed']) + ' failed · ' + count(['login.locked']) + ' locked', 'reports.html?tab=log&f=sign'],
   };
   const changes = await history_between(from, to);
-  return { per, sections, audit: auditRows, changes };
+  return { per, sections, audit: auditRows, changes, charts: chart_data(per, paid, checkins) };
 }
 
 export async function history_between(from, to) {

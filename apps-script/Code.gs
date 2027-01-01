@@ -16,16 +16,16 @@
 
 // Keep these the same as public/js/config.js
 var API_KEY = 'AIzaSyDOM58tTODawzKJ5iesgfAN8l5eOJfSpkU';
-var STAFF = ['brightfitness69@gmail.com', 'montag302@gmail.com', 'brightfitness69+test@gmail.com'];  // the last one is the TEST account
+var STAFF = ['brightfitness69@gmail.com', 'montag302@gmail.com'];
 var GYM = 'Bright Fitness';
 var FROM_NAME = 'FitSync Admin';
 // The approval email opens the Yes / No page on the admin website itself (login.html?approve=...).
 // Recovery email for each staff login ("Tap Yes on the device your recovery email is signed into").
-// Fill these in: the approval request goes to this address instead of the login email.
+// The approval request goes to this address instead of the login email. Empty ('') = this option is off for that login.
+// Never put the front desk's email on the owner's line: the front desk could then approve the owner's sign-in.
 var RECOVERY = {
-  'brightfitness69@gmail.com': 'montag302@gmail.com',
+  'brightfitness69@gmail.com': '',                         // TODO: the owner's private email (only the owner can open it)
   'montag302@gmail.com': 'brightfitness69@gmail.com',
-  'brightfitness69+test@gmail.com': 'montag302@gmail.com',
 };
 var SITE_HOSTS = ['fitsync-0067.web.app', 'fitsync-0067.firebaseapp.com', 'localhost', '127.0.0.1'];
 
@@ -129,7 +129,7 @@ function doGet(e) {
     setReq(id, r);
     return out({ ok: true, st: a === 'yes' ? 'yes' : 'no' });
   }
-  return out({ ok: true, service: 'FitSync code mailer', version: 'v5-test-account', recovery: Object.keys(RECOVERY).filter(function (k) { return !!RECOVERY[k]; }).length }); // opening the URL just shows that it is running
+  return out({ ok: true, service: 'FitSync code mailer', version: 'v6-owner-recovery', recovery: Object.keys(RECOVERY).filter(function (k) { return !!RECOVERY[k]; }).length }); // opening the URL just shows that it is running
 }
 
 /* ---------- pages and email (same look as the admin site) ---------- */

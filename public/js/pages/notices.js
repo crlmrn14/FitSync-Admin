@@ -46,7 +46,7 @@ export async function handle(ctx) {
     const keep = { to, cat, title, body, mid: String(P.mid || '') };
     const fail = (msg) => { sset('ntdraft', keep); flash(msg, 'err'); redirect('notices.html'); };
     if (!cats[cat]) fail('Choose a category.');
-    if (!admin && !STAFF_CATS.includes(cat)) fail('Staff accounts can send membership reminders and general notices.');
+    if (!admin && !STAFF_CATS.includes(cat)) fail('The front desk can send membership reminders and general notices.');
     if (title === '') title = cats[cat];
     if (body === '') fail('Write a message before sending.');
     if (to === 'one') {
@@ -125,7 +125,7 @@ export async function handle(ctx) {
   } else {
     h += '<input type="hidden" name="to" value="one"><div class="rd-fs"><label class="rd-step" for="mid" style="margin:0 0 10px">' + step(1, 'Member') + '</label>'
       + '<div class="rd-f"><input id="mid" name="mid" list="mlist" autocomplete="off" required placeholder="Type a name or member ID" value="' + e((draft && draft.mid) || '') + '"></div>'
-      + '<div class="rd-lock">' + LOCK + 'Staff send to one member. Group announcements are admin only.</div></div>';
+      + '<div class="rd-lock">' + LOCK + 'The front desk sends to one member. Only the owner sends group announcements.</div></div>';
   }
   h += '<datalist id="mlist">';
   Object.values(mem).forEach((m) => { h += '<option value="' + e(m.id) + ' · ' + e((m.fn + ' ' + m.ln).trim()) + '"></option>'; });

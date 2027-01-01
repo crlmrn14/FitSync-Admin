@@ -26,16 +26,58 @@ service cloud.firestore {
           && request.auth.token.get('auth_time', 0) * 1000 > request.time.toMillis() - 8 * 3600 * 1000;
     }
 
-    // Admin and front-desk staff
+    // The owner (role 'admin' on the website) and the front desk (role 'staff')
     function isStaff() {
       return deskEmail()
           && request.auth.token.email in ['brightfitness69@gmail.com', 'montag302@gmail.com'];
     }
 
-    // Admin only
+    // The owner only
     function isAdmin() {
       return deskEmail()
           && request.auth.token.email in ['brightfitness69@gmail.com'];
+    }
+
+    // ---- Front desk limits (the owner has none of these) ----
+
+    // A member added at the desk starts as a normal, active member.
+    function deskNewMember() {
+      return request.resource.data.get('role', '') == 'member'
+          && request.resource.data.get('accountStatus', '') == 'active';
+    }
+
+    // Only the owner changes a member's status, login email, member ID or role.
+    function deskMemberEdit() {
+      return !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['accountStatus', 'email', 'memberId', 'role']);
+    }
+
+    // A new payment starts as paid, with nothing voided or requested yet.
+    function deskNewPayment() {
+      return request.resource.data.get('status', '') == 'paid'
+          && request.resource.data.get('void_at', 0) == 0
+          && !request.resource.data.keys().hasAny(['void_req_by', 'void_req_at', 'void_req_reason']);
+    }
+
+    // Name on the receipt and the note. The amount and the status are not in this list on purpose.
+    function deskPaymentEdit() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['payer', 'note']);
+    }
+
+    // "Ask the owner to void": a paid payment without an open request, signed with the desk's own email.
+    // The time may differ from the server's by up to one hour (the computer's clock).
+    function deskVoidRequest() {
+      return resource.data.get('status', 'paid') == 'paid'
+          && resource.data.get('void_req_at', 0) == 0
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['void_req_by', 'void_req_at', 'void_req_reason'])
+          && request.resource.data.void_req_by == request.auth.token.email
+          && request.resource.data.void_req_at is int
+          && request.resource.data.void_req_at * 1000 > request.time.toMillis() - 3600 * 1000
+          && request.resource.data.void_req_at * 1000 < request.time.toMillis() + 3600 * 1000
+          && request.resource.data.void_req_reason is string
+          && request.resource.data.void_req_reason.size() > 0
+          && request.resource.data.void_req_reason.size() <= 200;
     }
 
     // Admin website check (old custom claim, kept for older sessions)
@@ -188,9 +230,11 @@ service cloud.firestore {
 
       allow delete: if false;
 
-      // Admin website: staff read and edit every profile, only the admin removes one.
-      allow read, create, update: if isStaff();
-      allow delete: if isAdmin();
+      // Admin website: the front desk reads, adds and edits profiles, except the fields only the owner may change.
+      allow read: if isStaff();
+      allow create: if isStaff() && deskNewMember();
+      allow update: if isStaff() && deskMemberEdit();
+      allow create, update, delete: if isAdmin();
     }
 
 
@@ -506,16 +550,21 @@ service cloud.firestore {
     }
 
     // Front desk records
-    match /checkins/{id} { allow read, write: if isStaff(); }
-    match /walkins/{id}  { allow read, write: if isStaff(); }
+    match /checkins/{id} { allow read, create, update: if isStaff(); allow delete: if isAdmin(); }
+    match /walkins/{id}  { allow read, create, update: if isStaff(); allow delete: if isAdmin(); }
     match /walkqr/{id}   { allow read, write: if isStaff(); }
     match /notices/{id}  { allow read, create, update: if isStaff(); allow delete: if isAdmin(); }
 
-    // Payments: staff record and void them, only the admin deletes one.
-    match /payments/{id} { allow read, create, update: if isStaff(); allow delete: if isAdmin(); }
+    // Payments: the front desk records them, corrects the name or note, and asks for a void. Only the owner voids or deletes.
+    match /payments/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff() && deskNewPayment();
+      allow update: if isStaff() && (deskPaymentEdit() || deskVoidRequest());
+      allow create, update, delete: if isAdmin();
+    }
 
-    // Desk settings: open/close and capacity, reminder job clock, admin theme.
-    match /settings/gym       { allow read, write: if isStaff(); }
+    // Desk settings: open/close and capacity (owner), reminder job clock, admin theme.
+    match /settings/gym       { allow read: if isStaff(); allow write: if isAdmin(); }
     match /settings/notifCron { allow read, write: if isStaff(); }
     match /settings/theme     { allow read: if isStaff(); allow write: if isAdmin(); }
     match /themeImages/{id}   { allow read: if isStaff(); allow write: if isAdmin(); }

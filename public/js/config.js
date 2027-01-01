@@ -9,13 +9,12 @@ export const CONFIG = {
   apiKey: 'AIzaSyDOM58tTODawzKJ5iesgfAN8l5eOJfSpkU',
   // firestoreDatabase: '(default)',      // only if you created a named Firestore database
 
-  // Who may sign in, and their role. MUST match the list in firestore.rules (function staffRole).
-  //   'admin' = everything (delete members, capacity, open/close, broadcasts, reports, accounts, appearance)
-  //   'staff' = front desk (members, check-ins, walk-ins, payments, notices to one member)
+  // Who may sign in, and their role. MUST match the list in firestore.rules (isStaff, isAdmin).
+  //   'admin' = the Owner: everything (void payments, delete members, capacity, open/close, broadcasts, reports, accounts, appearance)
+  //   'staff' = the Front desk (members, check-ins, walk-ins, payments, notices to one member)
   admin_emails: {
     'brightfitness69@gmail.com': 'admin',
     'montag302@gmail.com': 'staff',
-    'brightfitness69+test@gmail.com': 'staff',              // TEST account (emails arrive in brightfitness69's inbox). Remove after testing.
   },
 
   // ---- sign-in ----
