@@ -18,10 +18,11 @@ service cloud.firestore {
     // A desk session is valid for 8 hours after sign-in (session_max_hours).
     // =====================================================================
 
-    // (No email_verified check: staff logins are created by the owner in the Firebase console,
-    //  and the sign-in's second step is the emailed verification code.)
+    // The staff email must be verified (email_verified), because the app lets anyone register with any email.
+    // Confirm that both staff logins are verified BEFORE deploying this file: see "Safe deploy order" in README.md.
+    // Known limit: the 6-digit code is checked only in the browser, so these rules cannot see it.
     function deskEmail() {
-      return request.auth != null
+      return isVerified()
           && request.auth.token.get('auth_time', 0) * 1000 > request.time.toMillis() - 8 * 3600 * 1000;
     }
 

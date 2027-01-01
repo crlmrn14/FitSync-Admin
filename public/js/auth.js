@@ -60,6 +60,10 @@ export function signInWithEmailLink(email, oobCode) {
 export function sendPasswordReset(email) {
   return post(IDTK() + '/accounts:sendOobCode?key=' + encodeURIComponent(CONFIG.apiKey), { requestType: 'PASSWORD_RESET', email });
 }
+/** Firebase's own "verify your email" message, for the login this ID token belongs to. */
+export function sendVerifyEmail(idToken) {
+  return post(IDTK() + '/accounts:sendOobCode?key=' + encodeURIComponent(CONFIG.apiKey), { requestType: 'VERIFY_EMAIL', idToken });
+}
 export function resetPassword(oobCode, newPassword) {
   return post(IDTK() + '/accounts:resetPassword?key=' + encodeURIComponent(CONFIG.apiKey), newPassword === undefined ? { oobCode } : { oobCode, newPassword });
 }
