@@ -163,7 +163,7 @@ async function process_scan_locked(rawId, checkInOnly, via, source, attempt = 0)
     return [true, name + ' checked out at ' + date('g:i A', now) + (since ? ' (' + scan_duration_text(now - since) + ' inside).' : '.')];
   }
 
-  if ((m.status || 'active') !== 'active') { audit('checkin.denied', id, 'inactive').catch(() => {}); return [false, name + '\'s account is inactive. Ask a manager to reactivate it.']; }
+  if ((m.status || 'active') !== 'active') { audit('checkin.denied', id, 'inactive').catch(() => {}); return [false, name + '\'s account is inactive. Ask the owner to reactivate it.']; }
   if (!m.exp) { audit('checkin.denied', id, 'no plan').catch(() => {}); return [false, name + ' has no membership plan yet. Assign a plan under Members first.']; }
   if (days_left(m.exp) < 0) { audit('checkin.denied', id, 'expired').catch(() => {}); return [false, name + '\'s membership expired on ' + fmt_date(m.exp) + '. Ask them to renew first.']; }
 

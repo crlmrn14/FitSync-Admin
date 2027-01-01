@@ -77,7 +77,7 @@ export async function handle(ctx) {
   if (is_admin()) {
     h += '<form method="post" class="inline"><input type="hidden" name="action" value="toggle"><button class="btn ' + (s.open ? 'red' : '') + '">' + (s.open ? 'Close gym' : 'Open gym') + '</button></form>';
   } else {
-    h += '<p class="m">Only an administrator can open or close the gym.</p>';
+    h += '<p class="m">Only the owner can open or close the gym.</p>';
   }
   h += '</div></div><div class="card"><div class="t">Busiest time <span class="m" style="text-transform:none;font-family:Barlow">(all check-ins)</span></div>'
     + '<div class="t" style="font-size:30px;color:var(--yel);margin-top:6px">' + e(peakLabel) + '</div><div class="bars">';

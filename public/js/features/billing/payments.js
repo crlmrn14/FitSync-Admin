@@ -20,6 +20,10 @@ export async function payments_all() {
   });
   return out;
 }
+/** App test payments: the mark, or a MOCK- reference (the app sends those without the mark). They are not income. */
+export function is_test_payment(p) { return !!p.mock || /^MOCK-/i.test(String(p.ref || '')); }
+/** The front desk asked the owner to void this payment, and the owner has not answered yet. */
+export function void_requested(p) { return p.status === 'paid' && int(p.void_req_at) > 0; }
 export function valid_payment_id(id) { return /^[A-Za-z0-9_\-]{1,40}$/.test(id) ? 1 : 0; }
 export function payment_next_no(all) {
   let max = 0;

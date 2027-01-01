@@ -19,6 +19,10 @@ S4  Deploy > New deployment > gear icon > "Web app".
 S5  Open public/js/config.js and paste it:   mailer_url: 'https://script.google.com/macros/s/..../exec',
 S6  From the folder containing firebase.json, run   firebase deploy --only hosting,firestore:rules
 
+Recovery emails: RECOVERY in Code.gs says where "Tap Yes on the device your recovery email is signed into" goes for each
+login. Use an email only that person can open. Never use the front desk's email for the owner. An empty '' turns the
+option off for that login; the code, Tap Yes and passkey options still work.
+
 Updating the script (new Code.gs, or changing STAFF): paste the new code, Save, then
 Deploy > Manage deployments > edit (pencil) > Version: New version > Deploy. The URL stays the same,
 so config.js does not change.

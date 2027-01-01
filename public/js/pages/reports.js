@@ -3,7 +3,7 @@ import { db } from '../fs.js';
 import { cfg } from '../config.js';
 import { e, date, time, today, strtotime, int, qs, TZ_NAME, ucfirst } from '../util.js';
 import { redirect } from '../app/page-response.js';
-import { flash, require_admin, actor, sset } from '../app/session.js';
+import { flash, require_admin, role_label, actor, sset } from '../app/session.js';
 import { reports_review_items, audit } from '../features/reports/audit.js';
 import {
   report_period, report_shift, report_data, report_fingerprint, change_text, fmt_val, history_of,
@@ -12,8 +12,11 @@ import {
   zip,
 } from '../features/reports/reports.js';
 
+import { charts_html, draw_charts } from '../features/reports/charts.js';
+
 export const ACT = {
   'payment.create': 'Payment recorded', 'payment.edit': 'Payment edited', 'payment.void': 'Payment voided', 'payment.delete': 'Payment deleted',
+  'payment.void_request': 'Void requested', 'payment.void_dismiss': 'Void request dismissed',
   'member.create': 'Member added', 'member.update': 'Member edited', 'member.extend': 'Membership extended', 'member.delete': 'Member deleted',
   'member.activate': 'Member reactivated', 'member.deactivate': 'Member deactivated',
   checkin: 'Check-in', 'checkin.face': 'Face check-in', checkout: 'Check-out', 'checkout.auto': 'Auto check-out', 'checkin.denied': 'Check-in refused',
@@ -39,7 +42,7 @@ export function render_audit_rows(rows, withDate) {
     const a = String(r.action || ''), ref = String(r.ref || ''), t = int(r.at);
     h += '<tr><td class="m" style="white-space:nowrap">' + e(date(withDate ? 'M j, g:i A' : 'g:i:s A', t)) + '</td><td>' + e(who(String(r.who || ''))) + '</td>'
       + '<td><span class="pill ' + tone(a) + '">' + e(ACT[a] || a) + '</span></td>'
-      + '<td><span class="rp-tg">' + e(String(r.target || '')) + '</span>' + ((r.detail || '') !== '' ? '<span class="m"> · ' + e(String(r.detail)) + '</span>' : '') + '</td>'
+      + '<td><span class="rp-tg">' + e(String(r.target || '')) + '</span>' + ((r.detail || '') !== '' ? '<span class="m"> · ' + e(a === 'login' ? role_label(r.detail) : String(r.detail)) + '</span>' : '') + '</td>'
       + '<td style="text-align:right">' + (ref !== '' && ref.indexOf('backups/') !== 0 ? '<a class="rp-hl" href="reports.html?rec=' + e(ref) + '">History</a>' : '') + '</td></tr>';
   });
   return h + '</tbody></table></div>';
@@ -67,7 +70,7 @@ export async function handle(ctx) {
     lines.push([], ['Changes and deletions'], ['Time', 'By', 'Action', 'Record', 'Before -> after', 'Reason']);
     data.changes.forEach(([, h]) => lines.push([date('Y-m-d H:i:s', int(h.at)), h.who || '', h.action || '', h.label || '', change_text(h, 9), h.reason || '']));
     lines.push([], ['Activity log'], ['Time', 'By', 'Role', 'Action', 'Target', 'Detail', 'IP']);
-    data.audit.forEach(([, r]) => lines.push([date('Y-m-d H:i:s', int(r.at)), r.who || '', r.role || '', r.action || '', r.target || '', r.detail || '', r.ip || '']));
+    data.audit.forEach(([, r]) => lines.push([date('Y-m-d H:i:s', int(r.at)), r.who || '', role_label(r.role), r.action || '', r.target || '', r.detail || '', r.ip || '']));
     dl = { name: 'fitsync-report-' + per.a + (per.a !== per.b ? '_' + per.b : '') + '.csv', data: csv_text(lines), type: 'text/csv;charset=utf-8' };
     await audit('report.export', per.label, 'CSV');
   }
@@ -293,7 +296,7 @@ export async function handle(ctx) {
         + '<small>' + (review.length ? e(Array.from(new Set(review.map(([, r]) => ACT[r.action] || r.action))).slice(0, 3).join(' · ')) : 'Deletions, voids and lockouts of the last 7 days') + '</small></div></a></div>'
         + '<section aria-label="Sections" style="margin-top:24px"><h2 class="h2" style="margin-bottom:12px">What happened' + (isToday ? ' today' : '') + '</h2><div class="ktiles">';
       Object.values(data.sections).forEach(([t, n, d, href]) => { h += '<a class="ktile" href="' + e(href) + '"><span class="eb">' + e(t) + '</span><b>' + e(n) + '</b><span>' + e(d) + '</span></a>'; });
-      h += '</div></section><div class="split eq"><section class="w3 card c3" aria-label="Recent activity"><div class="ch"><div><h2 class="h2">Activity log</h2><div class="m" style="margin-top:4px">Every change, who made it. Cannot be edited.</div></div>'
+      h += '</div></section>' + charts_html(data.charts) + '<div class="split eq"><section class="w3 card c3" aria-label="Recent activity"><div class="ch"><div><h2 class="h2">Activity log</h2><div class="m" style="margin-top:4px">Every change, who made it. Cannot be edited.</div></div>'
         + '<a class="btn gh sm" href="' + e(pq({ tab: 'log' })) + '">Open full log · ' + auditRows.length + '</a></div>' + render_audit_rows(auditRows.slice(0, 8), per.p !== 'day') + '</section>'
         + '<section class="w2 card c3 stack warnb" id="review" aria-label="Needs review" style="gap:12px"><h2 class="h2">Needs review</h2>';
       if (!review.length) h += '<p class="empty">Nothing flagged in the last 7 days.</p>';
@@ -329,6 +332,7 @@ export async function handle(ctx) {
 }
 
 export async function after(ctx, r) {
+  draw_charts();
   await afterDownload(r);
   const f = document.querySelector('.rp-restore');
   if (f) {
