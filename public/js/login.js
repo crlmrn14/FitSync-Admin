@@ -1,5 +1,6 @@
 // FitSync Admin - sign-in page (was login.php + includes/mfa_modal.php).
 //   1. email + password (Firebase Authentication)
+//      (an email that is not verified yet must be verified first: firestore.rules only accept verified staff emails)
 //   2. a 6-digit verification code emailed by the gym's Google Apps Script (or "Tap Yes": an approval link, opened on any device)
 //      ("Trust this device" skips step 2 on this browser for 30 days)
 //   Forgot password: Firebase emails a reset link.
@@ -8,7 +9,7 @@ import { initOtpDialog } from './features/auth/otp-dialog.js';
 import { initFeedback } from './ui/feedback.js';
 import { CONFIG, cfg } from './config.js';
 import {
-  role_for_email, signInWithPassword, signInWithEmailLink, sendPasswordReset, resetPassword, startSession,
+  role_for_email, signInWithPassword, signInWithEmailLink, sendPasswordReset, sendVerifyEmail, resetPassword, startSession,
   checkSession, isTrustedDevice, trustThisDevice, pending, setPending, claims, saveApproval, refreshTok,
 } from './auth.js';
 import { e, valid_email, clean_text, randHex, sha256hex } from './util.js';
@@ -196,6 +197,20 @@ function approveCard(title, text, ok, lead) {
     + icon + '<p class="lead">' + e(lead || title) + '</p><p class="sub2">' + e(text) + '</p>' + (ok ? '' : '<a class="btn" href="login.html">Go to sign in</a>') + '</div></div></div>';
 }
 
+/** The staff email is not verified yet. It takes the chooser's place in the pop-up, so no step 2 option shows until it is. */
+function verifyScreen(p, m, error, info) {
+  const wait = Math.max(0, Math.ceil((30000 - (Date.now() - (p.verifyAt || 0))) / 1000));
+  const label = p.verifyAt ? 'Resend verification email' : 'Send verification email';
+  return '<div class="mfa-screen mfa-c" data-screen="chooser" data-title="Verify your email"><div class="shield" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>'
+    + '<p class="lead">This staff email is not verified yet</p><div class="mailto">' + e(m) + '</div>'
+    + '<p class="sub2">Send the verification email, open the link in it on any device, then come back here to finish signing in. Check your spam folder if you don\'t see it.</p>'
+    + (error ? '<p class="msg bad" role="alert" style="margin:0 0 10px">' + e(error) + '</p>' : '')
+    + (info ? '<p class="msg ok" role="status" style="margin:0 0 10px">' + e(info) + '</p>' : '')
+    + '<form method="post" id="verify-send"><button class="btn' + (p.verifyAt ? ' gh' : '') + '" type="submit" id="otp-resend" data-wait="' + wait + '" data-label="' + label + '">' + label + '</button></form>'
+    + '<form method="post" id="verify-check"><button class="btn' + (p.verifyAt ? '' : ' gh') + '" type="submit">I opened the link</button></form>'
+    + '<button class="link" type="submit" form="otp-cancel">Back to sign in</button></div>';
+}
+
 /* ---------- page ---------- */
 function render(st, theme) {
   const p = pending();
@@ -236,7 +251,8 @@ function render(st, theme) {
   h += '<div class="dim" id="mfa" role="dialog" aria-modal="true" aria-labelledby="mfa-title" data-live="1"'
     + (p ? ' data-pending="1" data-start="' + e(show) + '"' : ' hidden') + (fpStart ? ' data-open-now="' + e(fpStart) + '"' : '') + '><div class="modal mfa">'
     + '<div class="mh"><button class="mx" id="mfa-back" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><h2 id="mfa-title">Choose how to sign in</h2></div><div class="mb">';
-  if (p) {
+  if (p && p.unverified) h += verifyScreen(p, m, error, info);
+  else if (p) {
     h += '<div class="mfa-screen" data-screen="chooser" data-title="Choose how to sign in"><div class="mfa-who"><i>' + e(p.email.slice(0, 2).toUpperCase()) + '</i>' + e(m) + '</div>'
       + (error && show === 'chooser' ? '<p class="msg bad" role="alert" style="margin:2px 0 10px;text-align:left">' + e(error) + '</p>' : '')
       + '<p class="lead">Choose how you want to sign in:</p>'
@@ -339,15 +355,54 @@ async function onSubmit(ev) {
     }
     const role = role_for_email(email);
     if (role === null) { setState({ error: GENERIC, email }); location.reload(); return; }
-    if (!CONFIG.twofa_enabled || isTrustedDevice(email)) { await finish(tok, role, false); return; }
+    const verified = claims(tok.idToken).email_verified === true;
+    if (verified && (!CONFIG.twofa_enabled || isTrustedDevice(email))) { await finish(tok, role, false); return; }
     // Keep this browser's password sign-in until the emailed link approves it (here or on a phone).
-    setPending({ email, role, born: Date.now(), nonce: randHex(16),         // trust: only when "Trust this device" is ticked on the code screen
+    setPending({ email, role, unverified: !verified, born: Date.now(), nonce: randHex(16),         // trust: only when "Trust this device" is ticked on the code screen
       tok: { idToken: tok.idToken, refreshToken: tok.refreshToken, expiresIn: tok.expiresIn, localId: tok.localId, email } });
     setState({ show: 'chooser' });
     location.reload();
     return;
   }
   if (id === 'otp-cancel') { setPending(null); setState({}); location.replace('login.html'); return; }
+  if (id === 'verify-send') {
+    const p = pending();
+    if (!p) { location.reload(); return; }
+    if (p.verifyAt && Date.now() - p.verifyAt < 30000) { setState({ error: 'Please wait a few seconds before asking for another email.' }); location.reload(); return; }
+    busy(f, true);
+    try {
+      const t = await freshTok(p);
+      await sendVerifyEmail(t.idToken);
+      p.verifyAt = Date.now();
+      setPending(p);
+      setState({ info: 'The verification email was sent.' });
+    } catch (er) {
+      setState({ error: /TOO_MANY_ATTEMPTS/.test(er.code) ? 'Too many emails were requested. Try again in a few minutes.'
+        : errText(er.code) || 'We could not send the verification email. Try again in a moment, or go back and sign in again.' });
+    }
+    location.reload();
+    return;
+  }
+  if (id === 'verify-check') {
+    const p = pending();
+    if (!p) { location.reload(); return; }
+    busy(f, true);
+    try {
+      // The token from the password step still says "not verified": only a refreshed one carries the new claim.
+      const fresh = Object.assign(await refreshTok(p.tok.refreshToken), { localId: p.tok.localId, email: p.email });
+      if (claims(fresh.idToken).email_verified !== true) setState({ error: 'This email is still not verified. Open the link in the newest verification email, then try again.' });
+      else if (!CONFIG.twofa_enabled || isTrustedDevice(p.email)) { await finish(fresh, p.role, false); return; }
+      else {
+        p.unverified = false; p.tok = Object.assign(fresh, { at: Date.now() });
+        setPending(p);
+        setState({ show: 'chooser' });
+      }
+    } catch (er) {
+      setState({ error: errText(er.code) || 'We could not check your email. Try again in a moment, or go back and sign in again.' });
+    }
+    location.reload();
+    return;
+  }
   if (id === 'email-code-form') {
     const p = pending();
     if (!p) { location.reload(); return; }
